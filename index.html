@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Kucing Terbang</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: linear-gradient(#87ceeb, #e0f7ff);
+      font-family: Arial, sans-serif;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    .ui {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      color: #222;
+      font-size: 24px;
+      font-weight: bold;
+      background: rgba(255,255,255,0.7);
+      padding: 10px 16px;
+      border-radius: 12px;
+    }
+
+    .info {
+      position: absolute;
+      bottom: 12px;
+      width: 100%;
+      text-align: center;
+      color: #333;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="ui">Skor: <span id="score">0</span></div>
+  <div class="info">Tekan SPASI atau klik untuk membuat kucing terbang 🐱</div>
+  <canvas id="game"></canvas>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const scoreEl = document.getElementById('score');
+
+    const cat = {
+      x: 120,
+      y: canvas.height / 2,
+      width: 60,
+      height: 60,
+      velocity: 0,
+      gravity: 0.5,
+      jump: -9
+    };
+
+    let pipes = [];
+    let score = 0;
+    let gameOver = false;
+
+    function drawCat() {
+      ctx.font = '50px serif';
+      ctx.fillText('🐱', cat.x, cat.y);
+    }
+
+    function createPipe() {
+      const gap = 180;
+      const topHeight = Math.random() * (canvas.height - gap - 200) + 50;
+
+      pipes.push({
+        x: canvas.width,
+        top: topHeight,
+        bottom: canvas.height - topHeight - gap,
+        width: 80,
+        passed: false
+      });
+    }
+
+    function drawPipes() {
+      ctx.fillStyle = '#2e8b57';
+
+      pipes.forEach(pipe => {
+        ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+        ctx.fillRect(
+          pipe.x,
+          canvas.height - pipe.bottom,
+          pipe.width,
+          pipe.bottom
+        );
+      });
+    }
+
+    function update() {
+      if (gameOver) return;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      cat.velocity += cat.gravity;
+      cat.y += cat.velocity;
+
+      drawCat();
+
+      if (frames % 100 === 0) {
+        createPipe();
+      }
+
+      pipes.forEach(pipe => {
+        pipe.x -= 3;
+
+        if (!pipe.passed && pipe.x + pipe.width < cat.x) {
+          pipe.passed = true;
+          score++;
+          scoreEl.textContent = score;
+        }
+
+        const hitTop = cat.y < pipe.top;
+        const hitBottom = cat.y + cat.height > canvas.height - pipe.bottom;
+        const hitX = cat.x + cat.width > pipe.x && cat.x < pipe.x + pipe.width;
+
+        if (hitX && (hitTop || hitBottom)) {
+          endGame();
+        }
+      });
+
+      drawPipes();
+
+      if (cat.y > canvas.height || cat.y < 0) {
+        endGame();
+      }
+
+      pipes = pipes.filter(pipe => pipe.x + pipe.width > 0);
+
+      frames++;
+      requestAnimationFrame(update);
+    }
+
+    function flap() {
+      if (gameOver) {
+        restart();
+        return;
+      }
+
+      cat.velocity = cat.jump;
+    }
+
+    function endGame() {
+      gameOver = true;
+
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#fff';
+      ctx.font = '48px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('Game Over 😿', canvas.width / 2, canvas.height / 2 - 20);
+
+      ctx.font = '28px Arial';
+      ctx.fillText('Klik atau tekan SPASI untuk main lagi', canvas.width / 2, canvas.height / 2 + 30);
+    }
+
+    function restart() {
+      cat.y = canvas.height / 2;
+      cat.velocity = 0;
+      pipes = [];
+      score = 0;
+      scoreEl.textContent = score;
+      gameOver = false;
+      frames = 0;
+      update();
+    }
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space') {
+        flap();
+      }
+    });
+
+    window.addEventListener('mousedown', flap);
+    window.addEventListener('touchstart', flap);
+
+    let frames = 0;
+    update();
+  </script>
+</body>
+</html>
